@@ -333,7 +333,17 @@ def do_replace(env, asset_id, name, out_path, old_size, new_size, savings, codec
         # New asset exists but metadata copy failed — leave the original intact.
         return _replace_error(asset_id, name, codec, old_size, new_size, savings,
                               "Metadata copy failed – new asset created, original kept", out_path)
-
+        
+    # Preserve the original capture date. Immich may otherwise assign today's
+    # date to the replacement asset.
+    capture_date = meta.get("fileCreatedAt")
+    if capture_date:
+        if not update_asset(env, new_id, dateTimeOriginal=capture_date):
+            return _replace_error(
+                asset_id, name, codec, old_size, new_size, savings,
+                "Could not set original capture date – original kept", out_path
+            )
+            
     update_job(asset_id, log="Moving original to trash…")
     emit_job_update(asset_id)
     if not trash_asset(env, asset_id):
